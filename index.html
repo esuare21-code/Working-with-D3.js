@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Homework D3 - Bar Chart</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+    .bar {
+      fill: steelblue;
+    }
+    .bar:hover {
+      fill: orange;
+    }
+    .tooltip {
+      position: absolute;
+      background: lightgray;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      pointer-events: none;
+      display: none;
+    }
+    svg {
+      margin-left: 40px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Number of Students per Term</h2>
+  <svg width="600" height="400"></svg>
+  <div class="tooltip"></div>
+
+  <script>
+    const svg = d3.select("svg"),
+          width = +svg.attr("width"),
+          height = +svg.attr("height"),
+          margin = {top: 20, right: 20, bottom: 40, left: 50};
+
+    const chartWidth = width - margin.left - margin.right;
+    const chartHeight = height - margin.top - margin.bottom;
+
+    const g = svg.append("g")
+                 .attr("transform", `translate(${margin.left},${margin.top})`);
+
+
+    const tooltip = d3.select(".tooltip");
+
+    d3.json("hw3data.json").then(data => {
+      const x = d3.scaleBand()
+                  .domain(data.map(d => d.term))
+                  .range([0, chartWidth])
+                  .padding(0.2);
+
+      const y = d3.scaleLinear()
+                  .domain([0, d3.max(data, d => d.students)])
+                  .nice()
+                  .range([chartHeight, 0]);
+
+      g.append("g")
+       .attr("transform", `translate(0,${chartHeight})`)
+       .call(d3.axisBottom(x));
+
+      g.append("g")
+       .call(d3.axisLeft(y));
+
+      g.selectAll(".bar")
+        .data(data)
+        .enter().append("rect")
+        .attr("class", "bar")
+        .attr("x", d => x(d.term))
+        .attr("y", d => y(d.students))
+        .attr("width", x.bandwidth())
+        .attr("height", d => chartHeight - y(d.students))
+        .on("mouseover", (event, d) => {
+          tooltip.style("display", "block")
+                 .html(`<strong>Term:</strong> ${d.term}<br><strong>Students:</strong> ${d.students}`);
+        })
+        .on("mousemove", event => {
+          tooltip.style("left", (event.pageX + 10) + "px")
+                 .style("top", (event.pageY - 25) + "px");
+        })
+        .on("mouseout", () => {
+          tooltip.style("display", "none");
+        });
+    });
+  </script>
+</body>
+</html>
